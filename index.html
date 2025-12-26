@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ระบบคำนวณยอดฝากขาย</title>
+    <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --orange-main: #ff6b35;
+            --orange-soft: #fff4f0;
+            --white: #ffffff;
+            --text-gray: #4a4a4a;
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: 'Sarabun', sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: var(--white);
+            color: var(--text-gray);
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+
+        /* Header ส่วนหัว */
+        header {
+            background-color: var(--orange-main);
+            color: white;
+            padding: 20px;
+            text-align: center;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        h1 { margin: 0; font-size: 1.4rem; }
+
+        /* ส่วนฟอร์มกรอกข้อมูล */
+        .container {
+            flex: 1;
+            padding: 20px;
+            max-width: 800px;
+            margin: 0 auto;
+            width: 100%;
+        }
+
+        .input-section {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 20px;
+        }
+
+        @media (min-width: 600px) {
+            .input-section { grid-template-columns: 1fr 1fr; }
+            .full-width { grid-column: span 2; }
+        }
+
+        .field {
+            display: flex;
+            flex-direction: column;
+        }
+
+        label {
+            font-weight: 700;
+            margin-bottom: 8px;
+            color: var(--orange-main);
+            font-size: 1rem;
+        }
+
+        input {
+            width: 100%;
+            padding: 18px;
+            border: 2px solid #eee;
+            border-radius: 15px;
+            font-size: 1.2rem;
+            outline: none;
+            transition: 0.3s;
+            background-color: #fcfcfc;
+        }
+
+        input:focus {
+            border-color: var(--orange-main);
+            background-color: var(--orange-soft);
+        }
+
+        /* ส่วนแสดงผลลัพธ์แบบเต็มจอ */
+        .display-section {
+            background-color: var(--orange-soft);
+            margin-top: 30px;
+            border-radius: 20px;
+            padding: 25px;
+        }
+
+        .result-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 0;
+            border-bottom: 1px solid #ffdecb;
+        }
+
+        .result-row:last-child { border-bottom: none; }
+
+        .res-label { font-size: 1rem; font-weight: 400; }
+        .res-value { font-size: 1.2rem; font-weight: 700; color: #333; }
+
+        .payout-container {
+            background-color: var(--orange-main);
+            color: white;
+            padding: 30px;
+            border-radius: 20px;
+            text-align: center;
+            margin-top: 20px;
+        }
+
+        .payout-label { font-size: 1rem; opacity: 0.9; margin-bottom: 10px; display: block; }
+        .payout-amount { font-size: 3rem; font-weight: 700; display: block; }
+        .payout-unit { font-size: 1.2rem; }
+
+        footer {
+            text-align: center;
+            padding: 20px;
+            font-size: 0.8rem;
+            color: #ccc;
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>ระบบคำนวณเงินขนมฝากขาย</h1>
+</header>
+
+<div class="container">
+    <div class="input-section">
+        <div class="field full-width">
+            <label>ราคาขายต่อชิ้น (บาท)</label>
+            <input type="number" id="price" placeholder="0" oninput="calculate()" inputmode="decimal">
+        </div>
+        <div class="field">
+            <label>จำนวนที่ตั้งไว้ทั้งหมด</label>
+            <input type="number" id="stock" placeholder="0" oninput="calculate()" inputmode="numeric">
+        </div>
+        <div class="field">
+            <label>จำนวนที่เหลือตอนนี้</label>
+            <input type="number" id="left" placeholder="0" oninput="calculate()" inputmode="numeric">
+        </div>
+    </div>
+
+    <div class="display-section">
+        <div class="result-row">
+            <span class="res-label">ขายได้ทั้งหมด:</span>
+            <span class="res-value" id="sold_text">0 ชิ้น</span>
+        </div>
+        <div class="result-row">
+            <span class="res-label">รวมยอดเงินขาย:</span>
+            <span class="res-value" id="total_sales">0 บาท</span>
+        </div>
+        <div class="result-row">
+            <span class="res-label">หักค่าที่ร้าน (20%):</span>
+            <span class="res-value" id="my_cut">0 บาท</span>
+        </div>
+    </div>
+
+    <div class="payout-container">
+        <span class="payout-label">เงินที่ต้องจ่ายเจ้าของขนม</span>
+        <span class="payout-amount" id="payout">0</span>
+        <span class="payout-unit">บาท</span>
+    </div>
+</div>
+
+<footer>
+    * คำนวณตามสูตร หัก 20% บาท จากแต่ละอัน
+</footer>
+
+<script>
+    function calculate() {
+        const price = parseFloat(document.getElementById('price').value) || 0;
+        const stock = parseFloat(document.getElementById('stock').value) || 0;
+        const left = parseFloat(document.getElementById('left').value) || 0;
+
+        let sold = stock - left;
+        if (sold < 0) sold = 0;
+
+        const totalValue = sold * price;
+        const cut = totalValue * 0.2;
+        const net = totalValue * 0.8;
+
+        document.getElementById('sold_text').innerText = sold.toLocaleString() + ' ชิ้น';
+        document.getElementById('total_sales').innerText = totalValue.toLocaleString() + ' บาท';
+        document.getElementById('my_cut').innerText = cut.toLocaleString() + ' บาท';
+        document.getElementById('payout').innerText = net.toLocaleString(undefined, {minimumFractionDigits: 0, maximumFractionDigits: 2});
+    }
+</script>
+
+</body>
+  </html>
+  
